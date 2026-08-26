@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>華梵大學 | AIGC 英文學習互動平台</title>
+    <!-- 引入極簡風格所需的粗體字型 -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700;900&family=Noto+Sans+TC:wght@300;400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css.css">
+</head>
+<body>
+    <!-- 頂級載入動畫 (京都藝術風) -->
+    <div id="hfu-loader" class="loader-wrapper">
+        <div class="loader-content">
+            <img src="images.png" alt="華梵大學" class="loader-logo">
+            <p class="loader-text">SYSTEM INITIALIZING</p>
+        </div>
+    </div>
+
+    <!-- 登入與註冊介面 (縮小版框與華梵氛圍背景) -->
+    <div id="auth-container" class="auth-wrapper" style="display: none;">
+        <div class="auth-overlay"></div>
+        <div class="auth-box">
+            <div class="auth-header">
+                <img src="images.png" alt="華梵大學" class="auth-logo">
+                <h2 class="auth-title serif-text hf-red-text">AIGC 英文學習平台</h2>
+            </div>
+            
+            <div id="login-form" class="auth-form">
+                <div class="input-line-wrapper">
+                    <input type="text" id="login-account" placeholder="ID / 學號" class="line-input">
+                </div>
+                <div class="input-line-wrapper">
+                    <input type="password" id="login-pwd" placeholder="PASSWORD / 密碼" class="line-input">
+                </div>
+                <div class="captcha-line-box">
+                    <span id="login-captcha-q" class="captcha-text serif-text">計算中...</span>
+                    <input type="number" id="login-captcha-a" placeholder="驗證碼" class="line-input captcha-input">
+                </div>
+                
+                <div class="auth-btn-group mt-2">
+                    <button onclick="app.login('student')" class="btn btn-black">學生登入 LOGIN</button>
+                    <div class="btn-split">
+                        <button onclick="app.login('admin')" class="btn btn-outline">管理者 ADMIN</button>
+                        <button onclick="app.guestLogin()" class="btn btn-outline">訪客 GUEST</button>
+                    </div>
+                </div>
+                <p class="switch-auth" onclick="app.toggleAuth()">初次使用？ <span>註冊帳號</span></p>
+            </div>
+            
+            <div id="register-form" class="auth-form" style="display: none;">
+                <div class="input-line-wrapper">
+                    <input type="text" id="reg-name" placeholder="真實姓名 NAME" class="line-input" onkeyup="app.clearError(this)">
+                    <span class="error-msg" id="err-name">格式錯誤</span>
+                </div>
+                <div class="input-line-wrapper">
+                    <input type="text" id="reg-account" placeholder="學號 ID" class="line-input" onkeyup="app.clearError(this)">
+                    <span class="error-msg" id="err-account">格式錯誤</span>
+                </div>
+                <div class="input-line-wrapper">
+                    <input type="password" id="reg-pwd" placeholder="密碼 (8-12碼)" class="line-input" onkeyup="app.clearError(this)">
+                    <span class="error-msg" id="err-pwd">密碼格式錯誤</span>
+                </div>
+                <div class="captcha-line-box">
+                    <span id="reg-captcha-q" class="captcha-text serif-text">計算中...</span>
+                    <input type="number" id="reg-captcha-a" placeholder="驗證碼" class="line-input captcha-input">
+                </div>
+                <button onclick="app.register()" class="btn btn-black mt-2">建立帳號 REGISTER</button>
+                <p class="switch-auth" onclick="app.toggleAuth()">已有帳號？ <span>返回登入</span></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 系統主畫面 -->
+    <div id="app-container" style="display: none;">
+        <header class="top-navbar">
+            <div class="nav-container">
+                <div class="nav-logo">
+                    <img src="images.png" alt="HUAFAN" class="nav-logo-img">
+                </div>
+                <div class="menu-toggle" onclick="app.toggleMobileMenu()"><i class="fa-solid fa-bars"></i></div>
+                <nav class="nav-menu-wrapper">
+                    <ul class="nav-menu" id="nav-menu">
+                        <!-- 管理者 -->
+                        <li id="nav-admin" class="admin-only" data-target="admin-panel" onclick="app.closeMobileMenu()" style="display: none;">監控 DATA</li>
+                        <li id="nav-feedback" class="admin-only" data-target="feedback-panel" onclick="app.closeMobileMenu()" style="display: none;">反饋 FEEDBACK</li>
+                        
+                        <!-- 學生 -->
+                        <li class="student-only active" data-target="dashboard" onclick="app.closeMobileMenu()">戰情 DASHBOARD</li>
+                        <li class="student-only" data-target="data-analysis" onclick="app.closeMobileMenu()">分析 ANALYSIS</li>
+                        <li class="student-only" data-target="flashcards" onclick="app.closeMobileMenu()">圖庫 GALLERY</li>
+                        <li class="student-only" data-target="grammar" onclick="app.closeMobileMenu()">文法 GRAMMAR</li>
+                        <li class="student-only" data-target="dialogues" onclick="app.closeMobileMenu()">對話 DIALOGUE</li>
+                        <li class="student-only" data-target="reading" onclick="app.closeMobileMenu()">閱讀 READING</li>
+                        <li class="student-only" data-target="ai-translator" onclick="app.closeMobileMenu()">翻譯 AIGC</li>
+                        <li class="student-only" data-target="quiz" onclick="app.closeMobileMenu()">大考 EXAM</li>
+                        <li class="student-only" data-target="resources" onclick="app.closeMobileMenu()">資源 RESOURCES</li>
+                        <li data-target="team" onclick="app.closeMobileMenu()">架構 INFO</li>
+                    </ul>
+                </nav>
+                <div class="nav-user">
+                    <span id="display-name" class="user-name">STUDENT</span>
+                    <button onclick="app.logout()" class="btn-logout"><i class="fa-solid fa-right-from-bracket"></i></button>
+                </div>
+            </div>
+        </header>
+
+        <!-- 日系極簡直書輪播 (已修復輪播功能) -->
+        <section id="hero-slider" class="hero-section">
+            <div class="slide active">
+                <div class="hero-image" style="background-image: url('https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1920&q=80');"></div>
+                <div class="hero-overlay"></div>
+                <div class="hero-text-container serif-text">
+                    <div class="vertical-text">
+                        <h1>跨域共學，如你所願。</h1>
+                        <h2 class="hf-red-text">覺之教育，本來自性；</h2>
+                    </div>
+                </div>
+            </div>
+            <div class="slide">
+                <div class="hero-image" style="background-image: url('https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1920&q=80');"></div>
+                <div class="hero-overlay"></div>
+                <div class="hero-text-container serif-text">
+                    <div class="vertical-text">
+                        <h1>科技賦能，接軌國際。</h1>
+                        <h2 class="hf-red-text">人文藝術，底蘊深厚；</h2>
+                    </div>
+                </div>
+            </div>
+            <div class="slide">
+                <div class="hero-image" style="background-image: url('https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=1920&q=80');"></div>
+                <div class="hero-overlay"></div>
+                <div class="hero-text-container serif-text">
+                    <div class="vertical-text">
+                        <h1>海量語彙，盡在指尖。</h1>
+                        <h2 class="hf-red-text">智慧生活，無限可能；</h2>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <main class="main-content">
+            <header class="page-header">
+                <h1 class="serif-text">AIGC 英文學習互動平台</h1>
+                <p>結合數位科技與個人學習大數據，打造無障礙智慧共學環境</p>
+            </header>
+
+            <!-- ================= 管理者專屬 ================= -->
+            <section id="admin-panel" class="page-section admin-only-sec">
+                <div class="section-title-box">
+                    <span class="section-num hf-red-text serif-text">01</span>
+                    <div>
+                        <h2 class="serif-text">數據監控 DATA MONITORING</h2>
+                        <p class="section-desc">評估各項能力指標，精準掌握學習狀況。</p>
+                    </div>
+                </div>
+                <div class="table-responsive border-block">
+                    <table class="brutal-table">
+                        <thead>
+                            <tr>
+                                <th>學號(去識別)</th>
+                                <th>姓名(去識別)</th>
+                                <th>XP 經驗值</th>
+                                <th class="hf-red-text">單字力</th>
+                                <th class="hf-red-text">片語力</th>
+                                <th class="hf-red-text">情境力</th>
+                                <th class="hf-red-text">文法力</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-table-body"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="feedback-panel" class="page-section admin-only-sec">
+                <div class="section-title-box">
+                    <span class="section-num hf-red-text serif-text">02</span>
+                    <div>
+                        <h2 class="serif-text">反饋收集 FEEDBACK</h2>
+                        <p class="section-desc">收集師生優化建議，作為平台升級依據。</p>
+                    </div>
+                </div>
+                <div class="table-responsive border-block">
+                    <table class="brutal-table feedback-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 20%;">提交時間</th>
+                                <th style="width: 20%;">使用者</th>
+                                <th style="width: 60%;">反饋內容</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-feedback-body"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- ================= 學生專屬 ================= -->
+            <section id="dashboard" class="page-section active-section student-only-sec">
+                <div class="section-title-box">
+                    <span class="section-num hf-red-text serif-text">01</span>
+                    <div>
+                        <h2 class="serif-text">學習戰情 DASHBOARD</h2>
+                        <p class="section-desc">即時追蹤您的學習進度與經驗值。</p>
+                    </div>
+                </div>
+                <div class="dashboard-grid">
+                    <div class="stat-block border-block">
+                        <span class="stat-label">DAYS 累積天數</span>
+                        <div class="stat-number serif-text hf-red-text" id="stat-days">1</div>
+                    </div>
+                    <div class="stat-block border-block">
+                        <span class="stat-label">VOCAB 語彙掌握</span>
+                        <div class="stat-number serif-text" id="stat-cards">0</div>
+                    </div>
+                    <div class="stat-block border-block">
+                        <span class="stat-label">XP SCORE 經驗值</span>
+                        <div class="stat-number serif-text hf-gold-text" id="stat-score">0</div>
+                    </div>
+                </div>
+                <div class="history-block border-block padding-block mt-2">
+                    <h3 class="serif-text border-title">軌跡 TRACKING</h3>
+                    <ul id="history-log" class="brutal-list mt-1"></ul>
+                </div>
+            </section>
+
+            <section id="data-analysis" class="page-section student-only-sec">
+                <div class="section-title-box">
+                    <span class="section-num hf-red-text serif-text">02</span>
+                    <div>
+                        <h2 class="serif-text">數據分析 ANALYSIS</h2>
+                        <p class="section-desc">結合 SPSS 行為分析與 Power BI 視覺化邏輯。</p>
+                    </div>
+                </div>
+                <div class="editorial-layout">
+                    <div class="ed-col border-block padding-block">
+                        <h3 class="serif-text border-title">學習軌跡 REPORT</h3>
+                        <p class="text-justify mt-2" style="font-size: 1.1rem;">系統持續追蹤答題狀態。多元迴歸分析顯示，您的各項學習維度呈現高度正相關，無明顯隨機猜題現象。</p>
+                        <div class="advice-box mt-2">
+                            <strong class="hf-red-text"><i class="fa-solid fa-square"></i> 系統點評：</strong>
+                            <p id="spss-advice" class="mt-1" style="font-weight: 700;">載入中...</p>
+                        </div>
+                    </div>
+                    <div class="ed-col border-block padding-block">
+                        <h3 class="serif-text border-title">能力矩陣 RADAR</h3>
+                        <div class="progress-container mt-2">
+                            <div class="progress-row"><span class="prog-label">單字 Vocab</span><div class="prog-bg"><div class="prog-fill" id="bar-vocab"></div></div></div>
+                            <div class="progress-row"><span class="prog-label">片語 Phrase</span><div class="prog-bg"><div class="prog-fill" id="bar-phrase"></div></div></div>
+                            <div class="progress-row"><span class="prog-label">情境 Context</span><div class="prog-bg"><div class="prog-fill" id="bar-comp"></div></div></div>
+                            <div class="progress-row"><span class="prog-label">文法 Grammar</span><div class="prog-bg"><div class="prog-fill" id="bar-grammar"></div></div></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="flashcards" class="page-section student-only-sec">
+                <div class="section-title-box">
+                    <span class="section-num hf-red-text serif-text">03</span>
+                    <div>
+                        <h2 class="serif-text">圖解字典 GALLERY</h2>
+                        <p class="section-desc">打破死背模式，內建 10,000+ 專業單字庫，精準對應 AIGC 圖片。</p>
+                    </div>
+                </div>
+                <div class="flashcard-container" id="flashcard">
+                    <div class="flashcard-inner">
+                        <div class="flashcard-front border-block padding-block">
+                            <h2 id="word-en" class="serif-text giant-word">Loading</h2>
+                            <div class="gallery-frame mt-1">
+                                <img id="word-img" src="" alt="vocabulary image" class="gallery-img" onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'600\' height=\'400\'><rect width=\'100%\' height=\'100%\' fill=\'%23F8F8F8\'/><text x=\'50%\' y=\'50%\' fill=\'%23111\' font-weight=\'bold\' font-size=\'20\' text-anchor=\'middle\' dy=\'.3em\'>IMAGE PENDING / 校園網路受限</text></svg>'">
+                            </div>
+                            <p class="hint-text mt-1">CLICK TO REVEAL</p>
+                        </div>
+                        <div class="flashcard-back border-block padding-block invert-bg">
+                            <h2 id="word-ch" class="serif-text giant-word hf-red-text">載入中</h2>
+                            <p id="word-desc" class="mt-2 text-justify desc-text" style="font-size: 1.25rem;">...</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="controls mt-2" style="display: flex; gap: 20px; justify-content: center; max-width: 600px; margin: 2rem auto 0;">
+                    <button onclick="app.prevCard()" class="btn btn-outline" style="width: 50%;">PREV 上一個</button>
+                    <button onclick="app.nextCard()" class="btn btn-black" style="width: 50%;">NEXT 隨機抽取</button>
+                </div>
+            </section>
+
+            <section id="grammar" class="page-section student-only-sec">
+                <div class="section-title-box">
+                    <span class="section-num hf-red-text serif-text">04</span>
+                    <div>
+                        <h2 class="serif-text">核心文法 GRAMMAR</h2>
+                        <p class="section-desc">剖析長難句骨架，無限隨機洗牌練習。</p>
+                    </div>
+                </div>
+                <div class="editorial-layout">
+                    <div class="ed-col" style="flex: 1;">
+                        <div class="clean-menu" id="grammar-menu"></div>
+                    </div>
+                    <div class="ed-col border-block padding-block" style="flex: 2;">
+                        <h3 id="gram-title" class="serif-text border-title" style="font-size: 2rem;">請選擇文法主題</h3>
+                        <p id="gram-explain" class="text-justify mt-2" style="font-size: 1.15rem;">
+                            左側提供 10 大進階核心文法，點擊即可觀看解析與進行隨堂測驗。
+                        </p>
+                        
+                        <div id="gram-quiz-box" style="display: none; border-top: 4px solid var(--text-dark); padding-top: 30px; margin-top: 40px;">
+                            <h4 class="hf-red-text font-bold" style="font-size: 1.2rem;">隨機測驗 EXAM</h4>
+                            <p id="gram-q" class="mt-1" style="font-size: 1.3rem; font-weight: bold;"></p>
+                            <div class="options-list mt-2" id="gram-options"></div>
+                            <div id="gram-feedback-msg" class="mt-2 font-bold" style="font-size: 1.2rem;"></div>
+                            <button id="gram-next-btn" class="btn btn-black mt-2" style="display: none;" onclick="app.nextGrammarQuestion()">NEXT 下一題</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="dialogues" class="page-section student-only-sec">
+                <div class="section-title-box">
+                    <span class="section-num hf-red-text serif-text">05</span>
+                    <div>
+                        <h2 class="serif-text">情境對話 DIALOGUE</h2>
+                        <p class="section-desc">專業情境下的精準表達與字彙應用。</p>
+                    </div>
+                </div>
+                <div class="border-block padding-block">
+                    <h3 id="scenario-title" class="serif-text border-title" style="margin-bottom: 30px; display: block; text-align: center;">載入中...</h3>
+                    <div class="chat-container mt-2" id="chat-container"></div>
+                    <div class="quiz-frame mt-2" style="border-top: 4px solid var(--text-dark); padding-top: 30px;">
+                        <h4 class="hf-red-text font-bold" style="font-size: 1.2rem;">語意測驗 TEST</h4>
+                        <p id="scenario-question" class="mt-1" style="font-size: 1.3rem; font-weight: bold;"></p>
+                        <div class="options-list mt-2" id="dialogue-options"></div>
+                        <div id="scenario-feedback" class="mt-2 font-bold" style="display: none; font-size: 1.2rem;"></div>
+                        <button onclick="app.loadRandomScenario()" class="btn btn-black mt-2">RANDOM 隨機抽題</button>
+                    </div>
+                </div>
+            </section>
+
+            <section id="reading" class="page-section student-only-sec">
+                <div class="section-title-box">
+                    <span class="section-num hf-red-text serif-text">06</span>
+                    <div>
+                        <h2 class="serif-text">閱讀理解 READING</h2>
+                        <p class="section-desc">厚植長篇閱讀實力，對接國際檢定。</p>
+                    </div>
+                </div>
+                <div class="border-block padding-block">
+                    <h3 id="reading-title" class="serif-text border-title" style="margin-bottom: 30px; display: block;">載入中...</h3>
+                    <div class="article-text serif-text mt-2 text-justify" id="reading-article" style="line-height: 2.2; font-size: 1.2rem;"></div>
+                    <div class="quiz-frame mt-2" style="border-top: 4px solid var(--text-dark); padding-top: 30px;">
+                        <h4 class="hf-red-text font-bold" style="font-size: 1.2rem;">閱讀檢核 COMPREHENSION</h4>
+                        <p id="reading-question" class="mt-1" style="font-size: 1.3rem; font-weight: bold;"></p>
+                        <div class="options-list mt-2" id="reading-options"></div>
+                        <div id="reading-feedback" class="mt-2 font-bold" style="display: none; font-size: 1.2rem;"></div>
+                        <button onclick="app.loadRandomReading()" class="btn btn-black mt-2">RANDOM 隨機抽題</button>
+                    </div>
+                </div>
+            </section>
+
+            <section id="ai-translator" class="page-section student-only-sec">
+                <div class="section-title-box">
+                    <span class="section-num hf-red-text serif-text">07</span>
+                    <div>
+                        <h2 class="serif-text">AIGC 翻譯 TRANSLATOR</h2>
+                        <p class="section-desc">輸入未知單字或縮寫，AI 動態生成專屬「情境記憶故事」。</p>
+                    </div>
+                </div>
+                <div class="border-block padding-block">
+                    <div class="input-group" style="display: flex; gap: 15px;">
+                        <input type="text" id="ai-input" class="line-input" placeholder="輸入單字/縮寫 (例: TSMC, CPU)..." style="flex: 1;">
+                        <button onclick="app.generateAI()" class="btn btn-black" style="width: auto;">解析 PARSE</button>
+                    </div>
+                    <div id="ai-result-area" class="mt-2" style="display: none; border-top: 4px solid var(--text-dark); padding-top: 40px;">
+                        <h2 id="ai-word-front" class="serif-text giant-word"></h2>
+                        <h3 id="ai-word-ch-preview" class="hf-red-text mt-1" style="font-size: 2rem; font-weight: bold;"></h3>
+                        <div id="ai-content-back" class="mt-2 text-justify" style="font-size: 1.2rem; line-height: 2;"></div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="quiz" class="page-section student-only-sec">
+                <div class="section-title-box">
+                    <span class="section-num hf-red-text serif-text">08</span>
+                    <div>
+                        <h2 class="serif-text">實戰大考 EXAM</h2>
+                        <p class="section-desc">自 10,000+ 題庫隨機抽取，選項動態洗牌。</p>
+                    </div>
+                </div>
+                <div class="border-block padding-block" style="text-align: center; padding: 5rem 2rem;">
+                    <div id="quiz-start">
+                        <i class="fa-solid fa-pen-nib hf-red-text" style="font-size: 5rem; margin-bottom: 20px;"></i>
+                        <h3 class="serif-text" style="font-size: 2.5rem; margin-bottom: 30px; font-weight: 900;">高強度模擬測驗</h3>
+                        <button onclick="app.startQuiz()" class="btn btn-black" style="max-width: 300px;">START 開始</button>
+                    </div>
+                    <div id="quiz-content" style="display: none; text-align: left;">
+                        <div class="exam-header" style="border-bottom: 4px solid var(--text-dark); padding-bottom: 15px; margin-bottom: 30px; display: flex; justify-content: space-between; font-size: 1.2rem;">
+                            <span class="hf-red-text font-bold">VOCABULARY EXAM</span>
+                            <span id="quiz-progress-text" class="font-bold">1 / 10</span>
+                        </div>
+                        <h3 id="quiz-q" class="serif-text" style="font-size: 1.8rem; margin: 40px 0; line-height: 1.6;"></h3>
+                        <div class="options-list" id="quiz-options"></div>
+                    </div>
+                    <div id="quiz-result" style="display: none; text-align: center;">
+                        <h3 class="serif-text hf-red-text" style="font-size: 3rem; margin-bottom: 10px;">測驗完成 COMPLETE</h3>
+                        <div class="giant-word" id="quiz-final-score" style="margin: 30px 0;">100</div>
+                        <p style="font-size: 1.2rem; color: var(--text-light); margin-bottom: 40px;">經驗值已同步傳送至系統後台。</p>
+                        <button onclick="app.startQuiz()" class="btn btn-black" style="max-width: 300px;">RETRY 重新挑戰</button>
+                    </div>
+                </div>
+            </section>
+
+            <section id="resources" class="page-section student-only-sec">
+                <div class="section-title-box">
+                    <span class="section-num hf-red-text serif-text">09</span>
+                    <div>
+                        <h2 class="serif-text">學習資源 RESOURCES</h2>
+                        <p class="section-desc">連結校內外權威資源，無邊界學習。</p>
+                    </div>
+                </div>
+                <div class="resource-grid">
+                    <a href="https://easytest.hfu.edu.tw/" target="_blank" class="res-card border-block">
+                        <h3 class="serif-text hf-red-text font-bold">Easy Test</h3>
+                        <p>校方授權模擬測驗</p>
+                    </a>
+                    <a href="https://hfulc.hfu.edu.tw/" target="_blank" class="res-card border-block">
+                        <h3 class="serif-text hf-red-text font-bold">語言中心</h3>
+                        <p>預約校內口說資源</p>
+                    </a>
+                    <a href="https://www.toeic.com.tw/" target="_blank" class="res-card border-block">
+                        <h3 class="serif-text hf-red-text font-bold">TOEIC</h3>
+                        <p>多益官方測驗與考期</p>
+                    </a>
+                    <a href="https://www.ielts.org/" target="_blank" class="res-card border-block">
+                        <h3 class="serif-text hf-red-text font-bold">IELTS</h3>
+                        <p>雅思全球留學測驗</p>
+                    </a>
+                </div>
+            </section>
+
+            <!-- 計畫架構展示 -->
+            <section id="team" class="page-section">
+                <div class="section-title-box">
+                    <span class="section-num hf-red-text serif-text">INFO</span>
+                    <div>
+                        <h2 class="serif-text">計畫架構 ARCHITECTURE</h2>
+                        <p class="section-desc">創新共學特色人才養成計畫核心架構</p>
+                    </div>
+                </div>
+                <div class="info-grid">
+                    <div class="info-block border-block padding-block">
+                        <h3 class="serif-text hf-red-text font-bold">01. 視覺化 VISUAL</h3>
+                        <p class="mt-1 text-justify">引導學生生成 AI 圖像，建立校園專屬學習庫，打破傳統死背模式。</p>
+                    </div>
+                    <div class="info-block border-block padding-block">
+                        <h3 class="serif-text hf-red-text font-bold">02. 應用 INTEGRATION</h3>
+                        <p class="mt-1 text-justify">精通 Prompt 工程，示範大型模型在教育科技的真實整合。</p>
+                    </div>
+                    <div class="info-block border-block padding-block">
+                        <h3 class="serif-text hf-red-text font-bold">03. 資安 SECURITY</h3>
+                        <p class="mt-1 text-justify">遵循隱私原則，學習分析資料全數進行遮蔽處理與嚴格權限控管。</p>
+                    </div>
+                </div>
+                <div class="developer-box mt-2 border-block padding-block text-center" style="border-top: 8px solid var(--text-dark);">
+                    <p class="hint-text">DEVELOPER</p>
+                    <h3 class="serif-text mt-1" style="font-size: 2.5rem;">王佩雲</h3>
+                    <p class="font-bold" style="font-size: 1.1rem; color: var(--hf-red);">華梵大學 智慧生活科技學系</p>
+                </div>
+            </section>
+        </main>
+    </div>
+    
+    <footer class="hfu-footer" id="main-footer" style="display: none;">
+        <div class="footer-container">
+            <div class="footer-left">
+                <!-- 底部也放入華梵 LOGO -->
+                <img src="images.png" alt="HUAFAN" style="height: 80px; margin-bottom: 20px; filter: grayscale(100%) brightness(2);">
+                <h2 class="serif-text">HUAFAN UNIVERSITY</h2>
+                <p class="mt-1">覺之教育，本來自性。打造跨世代數位共學指標平台。</p>
+            </div>
+            <div class="footer-right">
+                <p>© 2026 華梵大學 智慧生活科技學系</p>
+                <p>王佩雲. ALL RIGHTS RESERVED.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- 全域意見回饋按鈕與彈窗 (已徹底移除校務/IR字眼) -->
+    <div id="feedback-btn" class="feedback-btn" onclick="document.getElementById('feedback-modal').style.display='flex'">
+        <i class="fa-solid fa-comment-dots"></i> 意見反饋
+    </div>
+    <div id="feedback-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-content border-block padding-block">
+            <h3 class="serif-text border-title" style="font-size: 1.8rem; margin-bottom: 20px;">優化建議 FEEDBACK</h3>
+            <p style="color: var(--text-light); margin-bottom: 20px; font-size: 1rem; font-weight: bold;">請告訴我們哪裡可以做得更好，您的意見將作為平台升級依據。</p>
+            <textarea id="feedback-text" rows="5" class="hf-input" placeholder="請輸入內容..."></textarea>
+            <div style="display: flex; gap: 15px; margin-top: 20px;">
+                <button class="btn btn-outline" onclick="document.getElementById('feedback-modal').style.display='none'">取消 CANCEL</button>
+                <button class="btn btn-black" onclick="app.submitFeedback()">送出 SUBMIT</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="JavaScript.js"></script>
+    <script>
+        const checkFooter = setInterval(() => {
+            const appContainer = document.getElementById('app-container');
+            const mainFooter = document.getElementById('main-footer');
+            if(appContainer && mainFooter) {
+                if(appContainer.style.display !== 'none') { mainFooter.style.display = 'block'; } 
+                else { mainFooter.style.display = 'none'; }
+            }
+        }, 500);
+    </script>
+</body>
+</html>
